@@ -1,0 +1,47 @@
+# ─── Python ───────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ─── Ambientes Virtuais ───────────────────────
+venv/
+env/
+.venv/
+.env/
+
+# ─── Dados sensíveis / pesados ────────────────
+data/
+*.csv
+*.xlsx
+*.xls
+*.json
+*.parquet
+
+# ─── Outputs gerados ──────────────────────────
+outputs/
+
+# ─── Jupyter Notebooks ────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── IDEs e editores ──────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ─── Sistema Operacional ──────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Logs e variáveis de ambiente ─────────────
+*.log
+.env
+*.env
