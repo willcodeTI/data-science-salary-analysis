@@ -1,6 +1,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+
 #──────────────────────────────────────────────
 #carregamento dos dados
 #──────────────────────────────────────────────
@@ -93,12 +94,6 @@ dados_2025 = dados_confiaveis[dados_confiaveis["ano"] == 2025]['salario']
 print("\n=== Estatísticas Descritivas para 2025 (USD) ===")
 print(dados_2025.describe())
 print(dados_2025.nlargest(10))
-
-#─────────────────────────────────────────────
-#Encoding (para uso em modelos de ML)
-#─────────────────────────────────────────────
-ordem_encoded = pd.get_dummies(ordem, columns=['cargo', 'moeda', 'senioridade'])
-
 
 #─────────────────────────────────────────────
 #visualização dos dados
