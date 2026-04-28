@@ -12,12 +12,13 @@ SALARIOSDADOS/
 │
 ├── data/
 │   └── dados-imersao-final.csv   # Dataset original (não versionado)
-│
+│   
 ├── outputs/
 │   ├── salario_por_senioridade.png
 │   └── evolucao_salarial_usd.png
 │
 ├── dados.py                   # Script principal de análise
+├── modelo.py                    # Aplicação do machine learning
 ├── requirements.txt              # Dependências do projeto
 ├── .gitignore
 └── README.md
