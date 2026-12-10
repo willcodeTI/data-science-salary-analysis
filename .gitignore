@@ -23,9 +23,6 @@ data/
 *.json
 *.parquet
 
-# ─── Outputs gerados ──────────────────────────
-outputs/
-
 # ─── Jupyter Notebooks ────────────────────────
 .ipynb_checkpoints/
 *.ipynb

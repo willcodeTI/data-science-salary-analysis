@@ -1,113 +1,78 @@
-import pandas as pd
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import pandas as pd
 import seaborn as sns
 
-#──────────────────────────────────────────────
-#carregamento dos dados
-#──────────────────────────────────────────────
 
-df = pd.read_csv("data/dados-imersao-final.csv", sep=';')
-
-df = df.copy()
-
-ordem= df.sort_values(by='ano', ascending=False).reset_index(drop=True) #ordenando por ano (mais recente primeiro)
-
-print("=== Primeiras linhas ===")
-print( str(ordem.head()))
-print("\n=== Últimas linhas ===")
-print(str(ordem.tail()))
-
-#──────────────────────────────────────────────
-#período da análise
-#──────────────────────────────────────────────
-
-comeco = ordem['ano'].min()
-fim = ordem['ano'].max()
-print(f"\nPeríodo analisado: {comeco} – {fim}")
-
-#──────────────────────────────────────────────
-#informações gerais do dataset
-#──────────────────────────────────────────────
-
-print("\n=== Informações do Dataset ===")
-ordem.info()
-
-print("\n=== Estatísticas Descritivas ===")
-print(ordem.describe())
+DATA_PATH = Path("data/dados-imersao-final.csv")
+OUTPUT_PATH = Path("outputs/evolucao_salarial_usd.png")
 
 
-#──────────────────────────────────────────────
-#limpeza dos dados
-#──────────────────────────────────────────────
+def analisar() -> None:
+    df = pd.read_csv(DATA_PATH, sep=";")
+    duplicatas = int(df.duplicated().sum())
+    sem_pais = int(df["residencia_iso3"].isna().sum())
+    print(f"Registros originais: {len(df):,}")
+    print(f"Linhas exatamente repetidas: {duplicatas:,} (mantidas na análise)")
+    print(f"Registros sem país no dataset: {sem_pais:,}")
 
-# Os valores nulos em 'residencia_iso3' representam < 1% do total,
-# portanto optou-se pela remoção para preservar a integridade dos dados.
+    filtro = (
+        (df["cargo"] == "Data Scientist")
+        & (df["senioridade"] == "junior")
+        & (df["moeda"] == "USD")
+    )
+    dados_todos_anos = df.loc[filtro].copy()
+    paises_todos_anos = dados_todos_anos["residencia_iso3"].value_counts()
+    total_todos_anos = int(paises_todos_anos.sum())
+    eua_todos_anos = int(paises_todos_anos.get("USA", 0))
+    percentual_eua_todos_anos = (
+        eua_todos_anos / total_todos_anos * 100 if total_todos_anos else 0
+    )
+    print(
+        f"Data Scientists juniores em USD, todos os anos: "
+        f"{len(dados_todos_anos)} registros; entre os "
+        f"{total_todos_anos} com país conhecido, {eua_todos_anos} nos EUA "
+        f"({percentual_eua_todos_anos:.1f}%)"
+    )
 
-ordem = ordem.dropna(subset=['residencia_iso3'])
-ordem = ordem.drop_duplicates() #removendo duplicatas, se existirem
+    dados = dados_todos_anos.dropna(subset=["residencia_iso3"])
+    contagem = dados.groupby("ano")["usd"].count()
+    anos_analisados = contagem[contagem >= 30].index
+    dados = dados[dados["ano"].isin(anos_analisados)]
 
-print( str(ordem.isnull().sum()))
+    resumo = dados.groupby("ano")["usd"].agg(
+        registros="count", media="mean", mediana="median", desvio_padrao="std"
+    )
+    print("\n=== Data Scientist junior, USD, anos com pelo menos 30 registros ===")
+    print(resumo.round(2).to_string())
 
-ordem['residencia_iso3'].value_counts(dropna=False)
-print(f"O número total de valores nulos na coluna 'residencia_iso3' é: {ordem['residencia_iso3'].isnull().sum()}")
+    paises = dados["residencia_iso3"].value_counts()
+    total = int(paises.sum())
+    eua = int(paises.get("USA", 0))
+    percentual_eua = eua / total * 100 if total else 0
+    print(
+        f"No gráfico (anos com pelo menos 30 registros): "
+        f"{eua}/{total} nos EUA ({percentual_eua:.1f}%)"
+    )
 
-print(str(ordem.describe()))
+    for ano, grupo in dados.groupby("ano", sort=True):
+        print(f"\n=== Estatísticas de {ano} (USD) ===")
+        print(grupo["usd"].describe().round(2).to_string())
+        print("10 maiores valores:")
+        print(grupo["usd"].nlargest(10).to_string(index=False))
 
-
-#─────────────────────────────────────────────
-#Análise dos dados
-#─────────────────────────────────────────────
-
-filtro = (
-    (ordem['cargo'] == 'Data Scientist') &
-    (ordem['senioridade'] == 'junior') &
-    (ordem['moeda'] == 'USD')
-)
-
-dados_filtrados = ordem[filtro]
-contagem = dados_filtrados.groupby('ano')['salario'].count()
-anos_confiaveis = contagem[contagem >= 30].index
-dados_confiaveis = dados_filtrados[dados_filtrados['ano'].isin(anos_confiaveis)]
-
-media_por_ano = (
-    dados_confiaveis
-    .groupby("ano")["salario"]
-    .mean()
-    .sort_index()
-)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    plt.figure(figsize=(10, 5))
+    sns.boxplot(x="ano", y="usd", data=dados, color="darkorange")
+    plt.title("Distribuição salarial de Data Scientists juniores por ano")
+    plt.xlabel("Ano")
+    plt.ylabel("Salário anual (USD)")
+    plt.grid(True, axis="y", linestyle="--", alpha=0.6)
+    plt.tight_layout()
+    plt.savefig(OUTPUT_PATH, dpi=150)
+    plt.show()
 
 
-print("\n=== Média salarial – Data Scientist Junior (USD) por ano ===")
-print(media_por_ano)
-
-dados_2023 = dados_confiaveis[dados_confiaveis["ano"] == 2023]['salario']
-print("\n=== Estatísticas Descritivas para 2023 (USD) ===")
-print(dados_2023.describe())
-print(dados_2023.nlargest(10))
-
-dados_2024 = dados_confiaveis[dados_confiaveis["ano"] == 2024]['salario']
-print("\n=== Estatísticas Descritivas para 2024 (USD) ===")
-print(dados_2024.describe())
-print(dados_2024.nlargest(10))
-
-dados_2025 = dados_confiaveis[dados_confiaveis["ano"] == 2025]['salario']
-print("\n=== Estatísticas Descritivas para 2025 (USD) ===")
-print(dados_2025.describe())
-print(dados_2025.nlargest(10))
-
-#─────────────────────────────────────────────
-#visualização dos dados
-#─────────────────────────────────────────────
-
-#salario médio por moeda
-dados_usd = dados_confiaveis[dados_confiaveis["moeda"] == "USD"]
-
-plt.figure(figsize=(10, 5))
-sns.boxplot(x="ano", y="salario", data=dados_usd )
-plt.title("Salário Médio de Data Scientists Juniores em USD ao Longo dos Anos", fontsize=13)
-plt.xlabel("Ano")
-plt.ylabel("Salário Médio (USD)")
-plt.grid(True, linestyle="--", alpha=0.6)
-plt.tight_layout()
-plt.savefig("outputs/evolucao_salarial_usd.png", dpi=150)
-plt.show()
+if __name__ == "__main__":
+    analisar()
